@@ -8,6 +8,16 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +64,7 @@ import com.voidexplorer.app.ui.screens.LabScreen
 import com.voidexplorer.app.ui.screens.SearchScreen
 import com.voidexplorer.app.ui.screens.SettingsScreen
 import com.voidexplorer.app.ui.screens.VisionScreen
+import com.voidexplorer.app.ui.theme.VoidMotion
 import com.voidexplorer.app.ui.theme.VoidTheme
 import com.voidexplorer.app.ui.theme.VoidThemeTokens
 
@@ -219,8 +230,28 @@ private fun VoidAppRoot(vm: VoidMainViewModel = viewModel()) {
                         onOpenQueue = { showQueueSheet = true }
                     )
 
-                    Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
-                        when (selectedTab) {
+                    val tabFade = VoidMotion.tabFadeDuration(settings.reducedMotion)
+                    val tabOrder = navItems.map { it.route }
+                    AnimatedContent(
+                        targetState = selectedTab,
+                        transitionSpec = {
+                            if (settings.reducedMotion) {
+                                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                            } else {
+                                val fromIdx = tabOrder.indexOf(initialState).coerceAtLeast(0)
+                                val toIdx = tabOrder.indexOf(targetState).coerceAtLeast(0)
+                                val forward = toIdx >= fromIdx
+                                (fadeIn(tween(tabFade)) + slideInHorizontally(tween(tabFade)) {
+                                    if (forward) it / 16 else -it / 16
+                                }) togetherWith (fadeOut(tween(tabFade / 2)) + slideOutHorizontally(tween(tabFade)) {
+                                    if (forward) -it / 16 else it / 16
+                                })
+                            }
+                        },
+                        label = "void_tab_transition",
+                        modifier = Modifier.weight(1f).fillMaxWidth()
+                    ) { activeTab ->
+                        when (activeTab) {
                             "home" -> HomeScreen(
                                 state = homeState,
                                 onRequestMediaPermission = {

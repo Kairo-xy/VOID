@@ -1,5 +1,7 @@
 package com.voidexplorer.app.ui.screens
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -161,8 +163,13 @@ fun VisionScreen(
                                 )
                             }
                             Spacer(modifier = Modifier.height(6.dp))
+                            val barFraction by animateFloatAsState(
+                                targetValue = item.fraction.coerceIn(0f, 1f),
+                                animationSpec = tween(durationMillis = if (VoidThemeTokens.settings.reducedMotion) 0 else 450),
+                                label = "cat_bar_${item.label}"
+                            )
                             LinearProgressIndicator(
-                                progress = { item.fraction.coerceIn(0f, 1f) },
+                                progress = { barFraction },
                                 color = palette.accent,
                                 trackColor = palette.border,
                                 modifier = Modifier.fillMaxWidth().height(4.dp)

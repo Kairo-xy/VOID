@@ -26,11 +26,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.NavigateBefore
+import androidx.compose.material.icons.automirrored.rounded.NavigateNext
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.NavigateBefore
-import androidx.compose.material.icons.rounded.NavigateNext
-import androidx.compose.material.icons.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -130,7 +130,7 @@ fun FilePreviewDialog(
                         Icon(Icons.Rounded.Share, contentDescription = "Share", tint = palette.secondaryText)
                     }
                     IconButton(onClick = onOpenWith) {
-                        Icon(Icons.Rounded.OpenInNew, contentDescription = "Open with", tint = palette.accent)
+                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "Open with", tint = palette.accent)
                     }
                 }
 
@@ -288,7 +288,7 @@ private fun PdfPagePreview(uri: Uri) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 IconButton(onClick = { if (pageIndex > 0) pageIndex-- }, enabled = pageIndex > 0) {
-                    Icon(Icons.Rounded.NavigateBefore, contentDescription = "Previous page", tint = palette.primaryText)
+                    Icon(Icons.AutoMirrored.Rounded.NavigateBefore, contentDescription = "Previous page", tint = palette.primaryText)
                 }
                 Text(
                     "Page ${pageIndex + 1} / $pageCount",
@@ -296,7 +296,7 @@ private fun PdfPagePreview(uri: Uri) {
                     color = palette.primaryText
                 )
                 IconButton(onClick = { if (pageIndex < pageCount - 1) pageIndex++ }, enabled = pageIndex < pageCount - 1) {
-                    Icon(Icons.Rounded.NavigateNext, contentDescription = "Next page", tint = palette.primaryText)
+                    Icon(Icons.AutoMirrored.Rounded.NavigateNext, contentDescription = "Next page", tint = palette.primaryText)
                 }
             }
         }

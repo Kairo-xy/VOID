@@ -1,6 +1,9 @@
 package com.voidexplorer.app.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -12,6 +15,7 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -20,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -29,6 +34,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.Android
 import androidx.compose.material.icons.rounded.Archive
 import androidx.compose.material.icons.rounded.AudioFile
@@ -38,7 +44,6 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Image
-import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.Queue
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Settings
@@ -73,13 +78,17 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.Canvas
 import coil.compose.AsyncImage
@@ -91,6 +100,7 @@ import com.voidexplorer.app.core.model.VoidFileNode
 import com.voidexplorer.app.core.util.FileSizeFormatter
 import com.voidexplorer.app.data.ops.FileOperationStatus
 import com.voidexplorer.app.data.ops.FileOperationTask
+import com.voidexplorer.app.ui.theme.VoidMotion
 import com.voidexplorer.app.ui.theme.VoidThemeTokens
 import com.voidexplorer.app.ui.theme.tabular
 
@@ -202,7 +212,13 @@ fun VoidBottomBar(
     modifier: Modifier = Modifier
 ) {
     val palette = VoidThemeTokens.palette
-    val corner = VoidThemeTokens.corner.cardDp.dp
+    val settings = VoidThemeTokens.settings
+    val corner = VoidThemeTokens.corner.cardDp.dp.coerceAtLeast(16.dp)
+    val haptics = LocalHapticFeedback.current
+    val selectedIndex = remember(items, selectedRoute) {
+        items.indexOfFirst { it.route == selectedRoute }.coerceAtLeast(0)
+    }
+
     Surface(
         color = palette.canvas,
         modifier = modifier.fillMaxWidth()
@@ -213,46 +229,93 @@ fun VoidBottomBar(
                 .navigationBarsPadding()
                 .padding(horizontal = 12.dp, vertical = 8.dp)
         ) {
-            Row(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(corner.coerceAtLeast(14.dp)))
-                    .background(palette.surface)
-                    .border(1.dp, palette.border, RoundedCornerShape(corner.coerceAtLeast(14.dp)))
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
+                    .clip(RoundedCornerShape(corner))
+                    .background(palette.surface.copy(alpha = 0.96f))
+                    .border(1.dp, palette.border, RoundedCornerShape(corner))
+                    .padding(horizontal = 4.dp, vertical = 4.dp)
             ) {
-                items.forEach { item ->
-                    val selected = item.route == selectedRoute
-                    val bg = if (selected) palette.accent.copy(alpha = 0.14f) else Color.Transparent
-                    val fg = if (selected) palette.accent else palette.secondaryText
-                    Column(
-                        modifier = Modifier
-                            .weight(1f)
-                            .heightIn(min = 48.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(bg)
-                            .clickable { onSelect(item.route) }
-                            .padding(vertical = 6.dp)
-                            .semantics { contentDescription = item.label },
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = item.icon,
-                            contentDescription = null,
-                            tint = fg,
-                            modifier = Modifier.size(20.dp)
+                val itemCount = items.size.coerceAtLeast(1)
+                val tabWidth = maxWidth / itemCount
+                val indicatorOffset by animateDpAsState(
+                    targetValue = tabWidth * selectedIndex,
+                    animationSpec = VoidMotion.pillSpring(settings.reducedMotion),
+                    label = "pill_offset"
+                )
+
+                // Sliding active pill (layout-phase offset avoids recomposition during drag/spring)
+                Box(
+                    modifier = Modifier
+                        .offset { IntOffset(x = indicatorOffset.roundToPx(), y = 0) }
+                        .width(tabWidth)
+                        .height(50.dp)
+                        .padding(horizontal = 2.dp)
+                        .clip(RoundedCornerShape((corner - 4.dp).coerceAtLeast(10.dp)))
+                        .background(palette.accent.copy(alpha = 0.14f))
+                        .border(
+                            width = 0.75.dp,
+                            color = palette.accent.copy(alpha = 0.35f),
+                            shape = RoundedCornerShape((corner - 4.dp).coerceAtLeast(10.dp))
                         )
-                        Spacer(modifier = Modifier.height(2.dp))
-                        Text(
-                            text = item.label,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = fg,
-                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                            maxLines = 1
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    items.forEach { item ->
+                        val selected = item.route == selectedRoute
+                        val fg by animateColorAsState(
+                            targetValue = if (selected) palette.accent else palette.secondaryText,
+                            animationSpec = tween(durationMillis = VoidMotion.tabFadeDuration(settings.reducedMotion)),
+                            label = "tab_fg"
                         )
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (selected && !settings.reducedMotion) 1.08f else 1f,
+                            animationSpec = VoidMotion.pillSpring(settings.reducedMotion),
+                            label = "tab_scale"
+                        )
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 50.dp)
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    if (item.route != selectedRoute) {
+                                        if (settings.hapticsEnabled) {
+                                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                        }
+                                        onSelect(item.route)
+                                    }
+                                }
+                                .padding(vertical = 6.dp)
+                                .semantics { contentDescription = item.label },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Icon(
+                                imageVector = item.icon,
+                                contentDescription = null,
+                                tint = fg,
+                                modifier = Modifier
+                                    .size(20.dp)
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    }
+                            )
+                            Spacer(modifier = Modifier.height(2.dp))
+                            Text(
+                                text = item.label,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = fg,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                maxLines = 1
+                            )
+                        }
                     }
                 }
             }
@@ -397,7 +460,7 @@ fun fileCategoryIcon(node: VoidFileNode): ImageVector {
         VoidFileCategory.DOCUMENTS -> Icons.Rounded.Description
         VoidFileCategory.ARCHIVES -> Icons.Rounded.Archive
         VoidFileCategory.APKS -> Icons.Rounded.Android
-        else -> Icons.Rounded.InsertDriveFile
+        else -> Icons.AutoMirrored.Rounded.InsertDriveFile
     }
 }
 

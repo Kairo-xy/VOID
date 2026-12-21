@@ -18,8 +18,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -33,6 +37,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -196,8 +202,35 @@ fun LabScreen(
                             LinearProgressIndicator(color = palette.accent, modifier = Modifier.fillMaxWidth())
                         }
                         if (state.computedHash != null) {
+                            val clipboard = LocalClipboardManager.current
+                            var copied by remember(state.computedHash) { mutableStateOf(false) }
                             Spacer(modifier = Modifier.height(10.dp))
-                            Text("${state.hashAlgorithm}:", style = MaterialTheme.typography.labelSmall, color = palette.tertiaryText)
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    "${state.hashAlgorithm}:",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = palette.tertiaryText,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                IconButton(
+                                    onClick = {
+                                        clipboard.setText(AnnotatedString(state.computedHash))
+                                        copied = true
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.ContentCopy,
+                                        contentDescription = "Copy checksum",
+                                        tint = if (copied) palette.success else palette.accent
+                                    )
+                                }
+                                if (copied) {
+                                    Text("Copied", style = MaterialTheme.typography.labelSmall, color = palette.success)
+                                }
+                            }
                             Text(
                                 state.computedHash,
                                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),

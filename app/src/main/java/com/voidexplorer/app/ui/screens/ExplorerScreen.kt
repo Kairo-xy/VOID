@@ -24,20 +24,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.DriveFileMove
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.CreateNewFolder
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.DriveFileMove
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.FolderOpen
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.SelectAll
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material.icons.rounded.ViewAgenda
 import androidx.compose.material.icons.rounded.ViewHeadline
 import androidx.compose.material3.AlertDialog
@@ -209,7 +209,7 @@ fun ExplorerScreen(
                         Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy", tint = palette.primaryText)
                     }
                     IconButton(onClick = onCutSelected) {
-                        Icon(Icons.Rounded.DriveFileMove, contentDescription = "Move", tint = palette.primaryText)
+                        Icon(Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = "Move", tint = palette.primaryText)
                     }
                     IconButton(onClick = onShareSelected) {
                         Icon(Icons.Rounded.Share, contentDescription = "Share", tint = palette.primaryText)
@@ -253,7 +253,7 @@ fun ExplorerScreen(
 
                 Box {
                     IconButton(onClick = { showSortMenu = true }) {
-                        Icon(Icons.Rounded.Sort, contentDescription = "Sort", tint = palette.secondaryText)
+                        Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = "Sort", tint = palette.secondaryText)
                     }
                     DropdownMenu(
                         expanded = showSortMenu,
@@ -384,7 +384,11 @@ fun ExplorerScreen(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.fillMaxSize()
                 ) {
-                    items(state.items, key = { it.id }) { node ->
+                    items(
+                        items = state.items,
+                        key = { it.id },
+                        contentType = { if (it.isDirectory) "folder_grid" else "file_grid" }
+                    ) { node ->
                         VoidFileGridCard(
                             node = node,
                             selected = node.id in state.selectedIds,
@@ -394,7 +398,11 @@ fun ExplorerScreen(
                     }
                 }
                 else -> LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    items(state.items, key = { it.id }) { node ->
+                    items(
+                        items = state.items,
+                        key = { it.id },
+                        contentType = { if (it.isDirectory) "folder_row" else "file_row" }
+                    ) { node ->
                         VoidFileRow(
                             node = node,
                             compact = viewMode == ExplorerViewMode.COMPACT,
