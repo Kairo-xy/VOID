@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <files-path name="void_bin" path="void_bin/" />
+    <cache-path name="void_cache" path="previews/" />
+</paths>
